@@ -23,6 +23,12 @@ extern "C" {
     #include <kdp/kdp_support.h>
 }
 
+#if !defined(MAUSI_RUST_NO)
+/* The packet and descriptor logic in Rust (IntelMausiCoreRust); a build with MAUSI_RUST=NO keeps the C++. */
+#define MAUSI_RUST 1
+#include "mausi_core.h"
+#endif
+
 #ifdef DEBUG
 #define DebugLog(args...) IOLog(args)
 #else

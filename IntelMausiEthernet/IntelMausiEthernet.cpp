@@ -22,6 +22,32 @@
 #include "IntelMausiEthernet.h"
 #include <kdp/kdp_support.h>
 
+#if defined(MAUSI_RUST)
+/* IntelMausiCoreRust has these values built in; they must match the headers this driver is built with. */
+static_assert(sizeof(mausi_tx_offload) == 28 && sizeof(mausi_rx_info) == 20, "mausi_core.h layout");
+static_assert(IONetworkController::kChecksumIP == 0x01 && IONetworkController::kChecksumTCP == 0x02 &&
+              IONetworkController::kChecksumUDP == 0x04 && IONetworkController::kChecksumTCPIPv6 == 0x20 &&
+              IONetworkController::kChecksumUDPIPv6 == 0x40, "checksum flags (tx.rs)");
+static_assert(((kIPv4CSumEnd << 16) | (kIPv4CSumOffset << 8) | kIPv4CSumStart) == ((33 << 16) | (24 << 8) | 14) &&
+              ((kTCPv4CSumEnd << 16) | (kTCPv4CSumOffset << 8) | kTCPv4CSumStart) == ((50 << 8) | 34) &&
+              ((kUDPv4CSumEnd << 16) | (kUDPv4CSumOffset << 8) | kUDPv4CSumStart) == ((40 << 8) | 34) &&
+              ((kIPv6CSumEnd << 16) | (kIPv6CSumOffset << 8) | kIPv6CSumStart) == 14 &&
+              ((kTCPv6CSumEnd << 16) | (kTCPv6CSumOffset << 8) | kTCPv6CSumStart) == ((70 << 8) | 54) &&
+              ((kUDPv6CSumEnd << 16) | (kUDPv6CSumOffset << 8) | kUDPv6CSumStart) == ((60 << 8) | 54),
+              "checksum offsets (tx.rs)");
+static_assert(E1000_TXD_CMD_DEXT == 0x20000000 && E1000_TXD_DTYP_D == 0x00100000 && E1000_TXD_CMD_TCP == 0x01000000 &&
+              E1000_TXD_CMD_IP == 0x02000000 && E1000_TXD_OPTS_IXSM == 0x100 && E1000_TXD_OPTS_TXSM == 0x200,
+              "descriptor bits (tx.rs)");
+static_assert(E1000_RXD_STAT_EOP == 0x02 && E1000_RXD_STAT_VP == 0x08 && E1000_RXD_STAT_UDPCS == 0x10 &&
+              E1000_RXD_STAT_TCPCS == 0x20 && E1000_RXD_STAT_IPPCS == 0x40 &&
+              E1000_RXDEXT_STATERR_TCPE == 0x20000000 && E1000_RXDEXT_STATERR_IPE == 0x40000000 &&
+              E1000_RXDEXT_ERR_FRAME_ERR_MASK == 0x97000000 && E1000_RXD_SPC_VLAN_MASK == 0x0fff,
+              "descriptor status bits (rx.rs)");
+static_assert(MBUF_CSUM_DID_IP == 0x100 && MBUF_CSUM_IP_GOOD == 0x200 && MBUF_CSUM_DID_DATA == 0x400 &&
+              MBUF_CSUM_PSEUDO_HDR == 0x800, "mbuf checksum flags (rx.rs)");
+static_assert(KDP_REMOTE_PORT == 41139 && MAX_MTA_REG == 128, "kdp.rs, mta.rs");
+#endif
+
 #pragma mark --- private data ---
 
 static const struct intelDevice deviceTable[] = {
@@ -526,6 +552,9 @@ void IntelMausi::kdpStartup()
 
 bool IntelMausi::isKdpPacket(UInt8 *data, UInt32 len)
 {
+#if defined(MAUSI_RUST)
+    return mausi_is_kdp_packet(data, len);
+#else
     struct kdp_ether_header *eh = NULL;
     struct kdp_udpiphdr aligned_ui, *ui = &aligned_ui;
     struct kdp_ip aligned_ip, *ip = &aligned_ip;
@@ -557,6 +586,7 @@ bool IntelMausi::isKdpPacket(UInt8 *data, UInt32 len)
     }
 
     return true;
+#endif
 }
 
 void IntelMausi::receivePacket(void *pkt, UInt32 *pktSizeOut, UInt32 timeout)
@@ -658,6 +688,10 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
     UInt32 lastSeg;
     UInt32 index;
     UInt32 offloadFlags;
+    UInt32 ctxDescs;
+#if defined(MAUSI_RUST)
+    mausi_tx_offload offload;
+#endif
     UInt16 vlanTag;
     UInt16 i;
 
@@ -717,6 +751,18 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
     /* First prepare the header and the command bits. */
     mbuf_get_csum_requested(m, &offloadFlags, &mss);
 
+#if defined(MAUSI_RUST)
+    mausi_tx_offload_setup(offloadFlags, &offload);
+    ctxDescs = offload.ctx_descs;
+    numDescs = offload.ctx_descs;
+    cmd = offload.cmd;
+    word2 = offload.word2;
+    ipConfig = offload.ip_config;
+    tcpConfig = offload.tcp_config;
+    len = offload.cmd_and_length;
+    mss = offload.mss;
+#else
+    ctxDescs = (offloadFlags != 0);
     if (offloadFlags & (kChecksumUDPIPv6 | kChecksumTCPIPv6 | kChecksumIP | kChecksumUDP | kChecksumTCP)) {
         numDescs = 1;
         cmd = (E1000_TXD_CMD_DEXT | E1000_TXD_DTYP_D);
@@ -758,6 +804,7 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
             word2 = E1000_TXD_OPTS_TXSM;
         }
     }
+#endif
 
     /* Next get the VLAN tag and command bit. */
     if (!mbuf_get_vlan_tag(m, &vlanTag)) {
@@ -782,7 +829,7 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
     lastSeg = numSegs - 1;
 
     /* Setup the context descriptor for TSO or checksum offload. */
-    if (offloadFlags) {
+    if (ctxDescs) {
         contDesc = (struct e1000_context_desc *)&txDescArray[index];
 
         txBufArray[index].mbuf = NULL;
@@ -937,6 +984,10 @@ IOReturn IntelMausi::outputStart(IONetworkInterface *interface, IOOptionBits opt
     UInt32 lastSeg;
     UInt32 index;
     UInt32 offloadFlags;
+    UInt32 ctxDescs;
+#if defined(MAUSI_RUST)
+    mausi_tx_offload offload;
+#endif
     UInt16 vlanTag;
     UInt16 i;
     UInt16 count;
@@ -962,6 +1013,18 @@ IOReturn IntelMausi::outputStart(IONetworkInterface *interface, IOOptionBits opt
         /* First prepare the header and the command bits. */
         mbuf_get_csum_requested(m, &offloadFlags, &mss);
 
+#if defined(MAUSI_RUST)
+        mausi_tx_offload_setup(offloadFlags, &offload);
+        ctxDescs = offload.ctx_descs;
+        numDescs = offload.ctx_descs;
+        cmd = offload.cmd;
+        word2 = offload.word2;
+        ipConfig = offload.ip_config;
+        tcpConfig = offload.tcp_config;
+        len = offload.cmd_and_length;
+        mss = offload.mss;
+#else
+        ctxDescs = (offloadFlags != 0);
         if (offloadFlags & (kChecksumUDPIPv6 | kChecksumTCPIPv6 | kChecksumIP | kChecksumUDP | kChecksumTCP)) {
             numDescs = 1;
             cmd = (E1000_TXD_CMD_DEXT | E1000_TXD_DTYP_D);
@@ -1003,6 +1066,7 @@ IOReturn IntelMausi::outputStart(IONetworkInterface *interface, IOOptionBits opt
                 word2 = E1000_TXD_OPTS_TXSM;
             }
         }
+#endif
 
         /* Next get the VLAN tag and command bit. */
         if (!mbuf_get_vlan_tag(m, &vlanTag)) {
@@ -1025,7 +1089,7 @@ IOReturn IntelMausi::outputStart(IONetworkInterface *interface, IOOptionBits opt
         lastSeg = numSegs - 1;
 
         /* Setup the context descriptor for checksum offload. */
-        if (offloadFlags) {
+        if (ctxDescs) {
             contDesc = (struct e1000_context_desc *)&txDescArray[index];
 
             txBufArray[index].mbuf = NULL;
@@ -1100,6 +1164,10 @@ UInt32 IntelMausi::outputPacket(mbuf_t m, void *param)
     UInt32 lastSeg;
     UInt32 index;
     UInt32 offloadFlags = 0;
+    UInt32 ctxDescs;
+#if defined(MAUSI_RUST)
+    mausi_tx_offload offload;
+#endif
     UInt16 vlanTag;
     UInt16 i;
 
@@ -1116,6 +1184,18 @@ UInt32 IntelMausi::outputPacket(mbuf_t m, void *param)
     /* First prepare the header and the command bits. */
     mbuf_get_csum_requested(m, &offloadFlags, &mss);
 
+#if defined(MAUSI_RUST)
+    mausi_tx_offload_setup(offloadFlags, &offload);
+    ctxDescs = offload.ctx_descs;
+    numDescs = offload.ctx_descs;
+    cmd = offload.cmd;
+    word2 = offload.word2;
+    ipConfig = offload.ip_config;
+    tcpConfig = offload.tcp_config;
+    len = offload.cmd_and_length;
+    mss = offload.mss;
+#else
+    ctxDescs = (offloadFlags != 0);
     if (offloadFlags & (kChecksumUDPIPv6 | kChecksumTCPIPv6 | kChecksumIP | kChecksumUDP | kChecksumTCP)) {
         numDescs = 1;
         cmd = (E1000_TXD_CMD_DEXT | E1000_TXD_DTYP_D);
@@ -1157,6 +1237,7 @@ UInt32 IntelMausi::outputPacket(mbuf_t m, void *param)
             word2 = E1000_TXD_OPTS_TXSM;
         }
     }
+#endif
     /* Next get the VLAN tag and command bit. */
     if (!mbuf_get_vlan_tag(m, &vlanTag)) {
         opts |= E1000_TXD_CMD_VLE;
@@ -1184,7 +1265,7 @@ UInt32 IntelMausi::outputPacket(mbuf_t m, void *param)
     lastSeg = numSegs - 1;
 
     /* Setup the context descriptor for TSO or checksum offload. */
-    if (offloadFlags) {
+    if (ctxDescs) {
         contDesc = (struct e1000_context_desc *)&txDescArray[index];
 
         txBufArray[index].mbuf = NULL;
@@ -1716,6 +1797,9 @@ UInt32 IntelMausi::rxInterrupt(IONetworkInterface *interface, uint32_t maxCount,
     UInt32 n;
     UInt16 vlanTag;
     bool replaced;
+#if defined(MAUSI_RUST)
+    mausi_rx_info rxInfo;
+#endif
 
     if (rxDescArray == NULL)
         return 0;
@@ -1725,11 +1809,21 @@ UInt32 IntelMausi::rxInterrupt(IONetworkInterface *interface, uint32_t maxCount,
     while (((status = OSSwapLittleToHostInt32(desc->wb.upper.status_error)) & E1000_RXD_STAT_DD) && (goodPkts < maxCount)) {
         addr = rxBufArray[rxNextDescIndex].phyAddr;
         bufPkt = rxBufArray[rxNextDescIndex].mbuf;
+#if defined(MAUSI_RUST)
+        mausi_rx_decode(status, OSSwapLittleToHostInt16(desc->wb.upper.length), OSSwapLittleToHostInt16(desc->wb.upper.vlan),
+                        0, kRxBufferPktSize, true, &rxInfo);
+        pktSize = rxInfo.size;
+        vlanTag = rxInfo.vlan;
+
+        /* Skip bad packet (a frame error, or a length the buffer cannot hold). */
+        if (rxInfo.kind == MAUSI_RX_ERROR) {
+#else
         pktSize = OSSwapLittleToHostInt16(desc->wb.upper.length);
         vlanTag = (status & E1000_RXD_STAT_VP) ? (OSSwapLittleToHostInt16(desc->wb.upper.vlan) & E1000_RXD_SPC_VLAN_MASK) : 0;
 
         /* Skip bad packet. */
         if (status & E1000_RXDEXT_ERR_FRAME_ERR_MASK) {
+#endif
             DebugLog("[IntelMausi]: Bad packet.\n");
             etherStats->dot3StatsEntry.internalMacReceiveErrors++;
             discardPacketFragment(true);
@@ -1779,7 +1873,12 @@ UInt32 IntelMausi::rxInterrupt(IONetworkInterface *interface, uint32_t maxCount,
                 rxPacketHead = newPkt;
                 rxPacketSize = pktSize;
             }
+#if defined(MAUSI_RUST)
+            if (rxInfo.csum_flags)
+                mbuf_set_csum_performed(rxPacketHead, (mbuf_csum_performed_flags_t)rxInfo.csum_flags, rxInfo.csum_value);
+#else
             intelGetChecksumResult(rxPacketHead, status);
+#endif
 
             /* Also get the VLAN tag if there is any. */
             if (vlanTag)
@@ -1845,11 +1944,30 @@ void IntelMausi::rxInterrupt()
     UInt32 pktSize;
     UInt16 vlanTag;
     bool replaced;
+#if defined(MAUSI_RUST)
+    mausi_rx_info rxInfo;
+#endif
 
     while ((status = OSSwapLittleToHostInt32(desc->wb.upper.status_error)) & E1000_RXD_STAT_DD) {
         addr = rxBufArray[rxNextDescIndex].phyAddr;
         bufPkt = rxBufArray[rxNextDescIndex].mbuf;
 
+#if defined(MAUSI_RUST)
+        mausi_rx_decode(status, OSSwapLittleToHostInt16(desc->wb.upper.length), OSSwapLittleToHostInt16(desc->wb.upper.vlan),
+                        crcSize, kRxBufferPktSize, false, &rxInfo);
+
+        /* As we don't support jumbo frames we consider fragmented packets as errors. */
+        if (rxInfo.kind == MAUSI_RX_FRAGMENT) {
+            DebugLog("[IntelMausi]: Fragmented packet.\n");
+            etherStats->dot3StatsEntry.frameTooLongs++;
+            goto nextDesc;
+        }
+        pktSize = rxInfo.size;
+        vlanTag = rxInfo.vlan;
+
+        /* Skip bad packet (a frame error, or a length the buffer cannot hold). */
+        if (rxInfo.kind == MAUSI_RX_ERROR) {
+#else
         /* As we don't support jumbo frames we consider fragmented packets as errors. */
         if (!(status & E1000_RXD_STAT_EOP)) {
             DebugLog("[IntelMausi]: Fragmented packet.\n");
@@ -1861,6 +1979,7 @@ void IntelMausi::rxInterrupt()
 
         /* Skip bad packet. */
         if (status & E1000_RXDEXT_ERR_FRAME_ERR_MASK) {
+#endif
             DebugLog("[IntelMausi]: Bad packet.\n");
             etherStats->dot3StatsEntry.internalMacReceiveErrors++;
             goto nextDesc;
@@ -1886,7 +2005,12 @@ void IntelMausi::rxInterrupt()
             rxBufArray[rxNextDescIndex].mbuf = bufPkt;
             rxBufArray[rxNextDescIndex].phyAddr = addr;
         }
+#if defined(MAUSI_RUST)
+        if (rxInfo.csum_flags)
+            mbuf_set_csum_performed(newPkt, (mbuf_csum_performed_flags_t)rxInfo.csum_flags, rxInfo.csum_value);
+#else
         intelGetChecksumResult(newPkt, status);
+#endif
 
         /* Also get the VLAN tag if there is any. */
         if (vlanTag)

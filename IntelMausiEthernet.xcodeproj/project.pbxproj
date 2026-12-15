@@ -269,6 +269,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = CE8DA25F2519ADB6008C44E8 /* Build configuration list for PBXNativeTarget "IntelSnowMausi" */;
 			buildPhases = (
+				4D4155534952555354000001 /* Build Rust core */,
 				CE8DA2452519ADB6008C44E8 /* Sources */,
 				CE8DA24F2519ADB6008C44E8 /* Frameworks */,
 				CE8DA2512519ADB6008C44E8 /* Headers */,
@@ -289,6 +290,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = D3F318BF1AB3B0E300DA9D9A /* Build configuration list for PBXNativeTarget "IntelMausi" */;
 			buildPhases = (
+				4D4155534952555354000002 /* Build Rust core */,
 				D3F3189E1AB3B0E300DA9D9A /* Sources */,
 				D3F318A81AB3B0E300DA9D9A /* Frameworks */,
 				D3F318A91AB3B0E300DA9D9A /* Headers */,
@@ -369,6 +371,46 @@
 /* End PBXRezBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		4D4155534952555354000001 /* Build Rust core */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust core";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(PROJECT_DIR)/IntelMausiCoreRust/target/obj/$(TARGET_NAME)/intelmausi_core.o",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "# The Rust core (IntelMausiCoreRust): packet and descriptor logic, see IntelMausiEthernet/mausi_core.h.\n# Build with MAUSI_RUST=NO (xcodebuild ... MAUSI_RUST=NO) to use the C/C++ code instead: then an empty object\n# takes the place of the Rust one.\nobj=\"${PROJECT_DIR}/IntelMausiCoreRust/target/obj/${TARGET_NAME}/intelmausi_core.o\"\nif [ \"${MAUSI_RUST:-YES}\" = \"NO\" ]; then\n  mkdir -p \"$(dirname \"$obj\")\"\n  echo \"\" | xcrun clang -x c -arch x86_64 -c - -o \"$obj\" || exit 1\n  exit 0\nfi\nexport PATH=\"$HOME/.cargo/bin:/usr/local/bin:/opt/homebrew/bin:$PATH\"\nif ! command -v cargo >/dev/null; then\n  echo \"error: cargo not found: install Rust (https://rustup.rs) or build with MAUSI_RUST=NO\"\n  exit 1\nfi\nif command -v rustup >/dev/null && ! rustup target list --installed | grep -qx x86_64-apple-darwin; then\n  rustup target add x86_64-apple-darwin || exit 1\nfi\ncd \"${PROJECT_DIR}/IntelMausiCoreRust\" && OUT=\"$obj\" TARGET=x86_64-apple-darwin ./build-object.sh\n";
+		};
+		4D4155534952555354000002 /* Build Rust core */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust core";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(PROJECT_DIR)/IntelMausiCoreRust/target/obj/$(TARGET_NAME)/intelmausi_core.o",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "# The Rust core (IntelMausiCoreRust): packet and descriptor logic, see IntelMausiEthernet/mausi_core.h.\n# Build with MAUSI_RUST=NO (xcodebuild ... MAUSI_RUST=NO) to use the C/C++ code instead: then an empty object\n# takes the place of the Rust one.\nobj=\"${PROJECT_DIR}/IntelMausiCoreRust/target/obj/${TARGET_NAME}/intelmausi_core.o\"\nif [ \"${MAUSI_RUST:-YES}\" = \"NO\" ]; then\n  mkdir -p \"$(dirname \"$obj\")\"\n  echo \"\" | xcrun clang -x c -arch x86_64 -c - -o \"$obj\" || exit 1\n  exit 0\nfi\nexport PATH=\"$HOME/.cargo/bin:/usr/local/bin:/opt/homebrew/bin:$PATH\"\nif ! command -v cargo >/dev/null; then\n  echo \"error: cargo not found: install Rust (https://rustup.rs) or build with MAUSI_RUST=NO\"\n  exit 1\nfi\nif command -v rustup >/dev/null && ! rustup target list --installed | grep -qx x86_64-apple-darwin; then\n  rustup target add x86_64-apple-darwin || exit 1\nfi\ncd \"${PROJECT_DIR}/IntelMausiCoreRust\" && OUT=\"$obj\" TARGET=x86_64-apple-darwin ./build-object.sh\n";
+		};
 		CE0C5D93228CB8B50065C339 /* Archive */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -464,13 +506,22 @@
 				GCC_LINK_WITH_DYNAMIC_LIBRARIES = NO;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "IntelMausiEthernet/IntelMausiEthernetV2-Prefix.pch";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"MAUSI_RUST_$(MAUSI_RUST)=1",
+				);
 				INFOPLIST_FILE = "IntelMausiEthernet/IntelMausiEthernet-Info.plist";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/MacKernelSDK/Library/x86_64",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.6;
+				MAUSI_RUST = YES;
 				MODULE_NAME = as.acidanthera.mieze.IntelMausi;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/IntelMausiCoreRust/target/obj/$(TARGET_NAME)/intelmausi_core.o",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = "as.acidanthera.mieze.${PRODUCT_NAME:rfc1034identifier}";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -491,13 +542,22 @@
 				GCC_LINK_WITH_DYNAMIC_LIBRARIES = NO;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "IntelMausiEthernet/IntelMausiEthernetV2-Prefix.pch";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"MAUSI_RUST_$(MAUSI_RUST)=1",
+				);
 				INFOPLIST_FILE = "IntelMausiEthernet/IntelMausiEthernet-Info.plist";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/MacKernelSDK/Library/x86_64",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.6;
+				MAUSI_RUST = YES;
 				MODULE_NAME = as.acidanthera.mieze.IntelMausi;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/IntelMausiCoreRust/target/obj/$(TARGET_NAME)/intelmausi_core.o",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = "as.acidanthera.mieze.${PRODUCT_NAME:rfc1034identifier}";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -631,13 +691,22 @@
 				GCC_LINK_WITH_DYNAMIC_LIBRARIES = NO;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "IntelMausiEthernet/IntelMausiEthernetV2-Prefix.pch";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"MAUSI_RUST_$(MAUSI_RUST)=1",
+				);
 				INFOPLIST_FILE = "IntelMausiEthernet/IntelMausiEthernet-Info.plist";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/MacKernelSDK/Library/x86_64",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.9;
+				MAUSI_RUST = YES;
 				MODULE_NAME = as.acidanthera.mieze.IntelMausi;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/IntelMausiCoreRust/target/obj/$(TARGET_NAME)/intelmausi_core.o",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = "as.acidanthera.mieze.${PRODUCT_NAME:rfc1034identifier}";
 				PRODUCT_NAME = IntelMausi;
 				SDKROOT = macosx;
@@ -658,13 +727,22 @@
 				GCC_LINK_WITH_DYNAMIC_LIBRARIES = NO;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "IntelMausiEthernet/IntelMausiEthernetV2-Prefix.pch";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"MAUSI_RUST_$(MAUSI_RUST)=1",
+				);
 				INFOPLIST_FILE = "IntelMausiEthernet/IntelMausiEthernet-Info.plist";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/MacKernelSDK/Library/x86_64",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.9;
+				MAUSI_RUST = YES;
 				MODULE_NAME = as.acidanthera.mieze.IntelMausi;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/IntelMausiCoreRust/target/obj/$(TARGET_NAME)/intelmausi_core.o",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = "as.acidanthera.mieze.${PRODUCT_NAME:rfc1034identifier}";
 				PRODUCT_NAME = IntelMausi;
 				SDKROOT = macosx;

@@ -11,6 +11,12 @@ repository. Do use the original version when uncertain. No support or troublesho
 
 Wake on LAN functionality should work out of the box. On misconfigured hardware one may try to force-enable it by injecting `mausi-force-wol` device property (with any value, recommended), or `-mausiwol` boot argument (for testing purposes).
 
+#### Building
+The packet and descriptor logic (checksum offload setup, received descriptor decoding, multicast hash, kernel debugger packet check) is written in Rust in `IntelMausiCoreRust` and is used by default; see `IntelMausiEthernet/mausi_core.h`.  
+This needs [Rust](https://rustup.rs) with the `x86_64-apple-darwin` target (the build adds it with `rustup` when missing).  
+To build without Rust, with the original C/C++ code: `xcodebuild -configuration Release MAUSI_RUST=NO`.  
+Host tests of the Rust code against the code it replaced: `make -C Tests test`.
+
 ---
 
 A few days before Christmas I started my latest project, a new driver for recent Intel onboard LAN controllers. My intention was not to replace hnak's AppleIntelE1000e.kext completely but to deliver best performance and stability on recent hardware. That's why I dropped support for a number of older NICs. Currently the driver supports:

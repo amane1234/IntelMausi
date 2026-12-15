@@ -3,6 +3,12 @@
 
 #include "e1000.h"
 
+#if !defined(MAUSI_RUST_NO)
+/* The multicast table array is computed in Rust (IntelMausiCoreRust); a build with MAUSI_RUST=NO keeps the C. */
+#define MAUSI_RUST 1
+#include "mausi_core.h"
+#endif
+
 #if DISABLED_CODE
 
 /**
@@ -246,6 +252,7 @@ int e1000e_rar_set_generic(struct e1000_hw *hw, u8 *addr, u32 index)
     return 0;
 }
 
+#if !defined(MAUSI_RUST)
 /**
  *  e1000_hash_mc_addr - Generate a multicast hash value
  *  @hw: pointer to the HW structure
@@ -313,6 +320,7 @@ static u32 e1000_hash_mc_addr(struct e1000_hw *hw, u8 *mc_addr)
 
     return hash_value;
 }
+#endif /* !MAUSI_RUST */
 
 /**
  *  e1000e_update_mc_addr_list_generic - Update Multicast addresses
@@ -326,9 +334,17 @@ static u32 e1000_hash_mc_addr(struct e1000_hw *hw, u8 *mc_addr)
 void e1000e_update_mc_addr_list_generic(struct e1000_hw *hw,
                     u8 *mc_addr_list, u32 mc_addr_count)
 {
+#if !defined(MAUSI_RUST)
     u32 hash_value, hash_bit, hash_reg;
+#endif
     int i;
 
+#if defined(MAUSI_RUST)
+    /* mta_shadow from mc_addr_list; an empty table for a register count the hash does not support */
+    if (!mausi_mta_shadow(hw->mac.mta_reg_count, hw->mac.mc_filter_type, mc_addr_list, mc_addr_count,
+                          hw->mac.mta_shadow, MAX_MTA_REG))
+        memset(&hw->mac.mta_shadow, 0, sizeof(hw->mac.mta_shadow));
+#else
     /* clear mta_shadow */
     memset(&hw->mac.mta_shadow, 0, sizeof(hw->mac.mta_shadow));
 
@@ -342,6 +358,7 @@ void e1000e_update_mc_addr_list_generic(struct e1000_hw *hw,
         hw->mac.mta_shadow[hash_reg] |= BIT(hash_bit);
         mc_addr_list += (ETH_ALEN);
     }
+#endif
 
     /* replace the entire MTA table */
     for (i = hw->mac.mta_reg_count - 1; i >= 0; i--)
