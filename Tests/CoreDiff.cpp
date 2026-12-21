@@ -4,6 +4,7 @@
 //   - TX offload: flags with none of the five handled checksums wrote an uncounted context descriptor before; the
 //     Rust side asks for none.
 //   - RX: a length above the buffer size or below the CRC size is an error on the Rust side.
+//   - RX: no checksum result when the hardware ignored the checksums (IXSM), which was not looked at before.
 //   - MTA: register counts other than 8..128 (powers of two) are refused (mac.c loops forever on most of them).
 //
 //   make -C Tests test            (CASES=n changes the number of random cases)
@@ -70,7 +71,7 @@ static RefRx refRx(UInt32 status, UInt16 length, UInt16 vlan, UInt32 crcSize, bo
     return r;
 }
 
-static long g_rx_bad_length = 0;
+static long g_rx_bad_length = 0, g_rx_ixsm = 0;
 static void checkRx(UInt32 status, UInt16 length, UInt16 vlan, UInt32 crc, bool jumbo) {
     const UInt32 buffer = 2048; // kRxBufferPktSize
     RefRx r = refRx(status, length, vlan, crc, jumbo);
@@ -89,6 +90,11 @@ static void checkRx(UInt32 status, UInt16 length, UInt16 vlan, UInt32 crc, bool 
     }
     CHECK(o.kind == r.kind && o.size == r.size && o.vlan == r.vlan, "status %x len %u: %u/%u/%u ref %u/%u/%u",
           status, length, o.kind, o.size, o.vlan, r.kind, r.size, r.vlan);
+    if (status & E1000_RXD_STAT_IXSM) {
+        if (r.csum.set) g_rx_ixsm++;
+        CHECK(o.csum_flags == 0 && o.csum_value == 0, "status %x: csum %x/%x with IXSM", status, o.csum_flags, o.csum_value);
+        return;
+    }
     UInt32 flags = r.csum.set ? r.csum.flags : 0, value = r.csum.set ? r.csum.value : 0;
     CHECK(o.csum_flags == flags && o.csum_value == value, "status %x: csum %x/%x ref %x/%x", status,
           o.csum_flags, o.csum_value, flags, value);
@@ -102,6 +108,7 @@ static UInt32 randomStatus() {
     if (chance(10)) return (UInt32)rnd();
     UInt32 s = E1000_RXD_STAT_DD | (chance(85) ? E1000_RXD_STAT_EOP : 0);
     for (UInt32 b : bits) if (chance(b >= 0x01000000 ? 8 : 40)) s |= b;
+    if (chance(10)) s |= E1000_RXD_STAT_IXSM;
     return s;
 }
 
@@ -187,7 +194,7 @@ int main() {
     for (long i = 0; i < cases; i++) checkKdp(randomFrame());
 
     printf("core: %ld checks, %ld failures (tx: %ld uncounted context descriptors avoided; rx: %ld bad lengths, "
-           "kinds error %ld packet %ld part %ld fragment %ld)\n", g_checks, g_fail, g_tx_uncounted, g_rx_bad_length,
+           "%ld ignored checksums, kinds error %ld packet %ld part %ld fragment %ld)\n", g_checks, g_fail, g_tx_uncounted, g_rx_bad_length, g_rx_ixsm,
            rxKinds[0], rxKinds[1], rxKinds[2], rxKinds[3]);
     return g_fail ? 1 : 0;
 }

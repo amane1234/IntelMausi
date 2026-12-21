@@ -114,6 +114,7 @@ enum {
 #define kMaxRxQueques 1
 #define kMaxMtu 9000
 #define kMaxPacketSize (kMaxMtu + ETH_HLEN + ETH_FCS_LEN)
+#define kVlanTagSize 4
 
 /* statitics timer period in ms. */
 #define kTimeoutMS 1000
@@ -376,13 +377,16 @@ private:
     inline void intelEnablePCIDevice(IOPCIDevice *provider);
     static IOReturn setPowerStateWakeAction(OSObject *owner, void *arg1, void *arg2, void *arg3, void *arg4);
     static IOReturn setPowerStateSleepAction(OSObject *owner, void *arg1, void *arg2, void *arg3, void *arg4);
+    static IOReturn systemShutdownAction(OSObject *owner, void *arg1, void *arg2, void *arg3, void *arg4);
     void getParams();
     bool setupMediumDict();
     bool initEventSources(IOService *provider);
+    void releaseEventSources();
     void interruptOccurred(OSObject *client, IOInterruptEventSource *src, int count);
     void txInterrupt(IOOptionBits options = 0);
     void freePacketEx(mbuf_t pkt, IOOptionBits options = 0);
     void kdpStartup();
+    void kdpFreePool();
     bool isKdpPacket(UInt8 *data, UInt32 len);
 
 #ifdef __PRIVATE_SPI__
@@ -401,6 +405,7 @@ private:
     bool checkForDeadlock();
 
     /* Jumbo frame support methods */
+    UInt32 getMaxFrameSize() const;
     void discardPacketFragment(bool extended = false);
 
     /* Hardware specific methods */
@@ -541,6 +546,7 @@ private:
 
 #ifdef __PRIVATE_SPI__
     bool polling;
+    bool rxDiscarding;  /* dropping the rest of a jumbo frame */
 #else
     bool stalled;
 #endif /* __PRIVATE_SPI__ */

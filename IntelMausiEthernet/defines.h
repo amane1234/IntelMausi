@@ -641,6 +641,9 @@
 /* length of string needed to store PBA number */
 #define E1000_PBANUM_LENGTH             11
 
+/* Checksum word of an NVM which has never been programmed with one */
+#define NVM_CHECKSUM_UNINITIALIZED 0xFFFF
+
 /* For checksumming, the sum of all words in the NVM should equal 0xBABA. */
 #define NVM_SUM                    0xBABA
 

@@ -29,7 +29,7 @@
  */
 bool IntelMausi::initPCIConfigSpace(IOPCIDevice *provider)
 {
-    UInt32 lat1, lat2;
+    UInt64 lat1, lat2;
     bool result = false;
 
     /* Get vendor and device info. */
@@ -51,14 +51,16 @@ bool IntelMausi::initPCIConfigSpace(IOPCIDevice *provider)
         pciDeviceData.maxSnoop = provider->extendedConfigRead16(E1000_PCI_LTR_CAP_LPT);
         pciDeviceData.maxNoSnoop = provider->extendedConfigRead16(E1000_PCI_LTR_CAP_LPT + 2);
 
-        lat1 = (pciDeviceData.maxSnoop & 0x3ff) << (((pciDeviceData.maxSnoop >> 10) & 0x7) * 5);
-        lat2 = (pciDeviceData.maxNoSnoop & 0x3ff) << (((pciDeviceData.maxNoSnoop >> 10) & 0x7) * 5);
-        maxLatency = (lat1 > lat2) ? lat1 : lat2;
+        /* A 10 bit value shifted by up to 35 bits doesn't fit into 32 bits. */
+        lat1 = (UInt64)(pciDeviceData.maxSnoop & 0x3ff) << (((pciDeviceData.maxSnoop >> 10) & 0x7) * 5);
+        lat2 = (UInt64)(pciDeviceData.maxNoSnoop & 0x3ff) << (((pciDeviceData.maxNoSnoop >> 10) & 0x7) * 5);
 
-        if (maxLatency > kMaxDmaLatency)
-            maxLatency = kMaxDmaLatency;
+        if (lat1 < lat2)
+            maxLatency = (lat2 > kMaxDmaLatency) ? kMaxDmaLatency : (UInt32)lat2;
+        else
+            maxLatency = (lat1 > kMaxDmaLatency) ? kMaxDmaLatency : (UInt32)lat1;
 
-        DebugLog("[IntelMausi]: maxSnoop: 0x%04x (%uns), maxNoSnoop: 0x%04x (%uns).\n", pciDeviceData.maxSnoop, lat1, pciDeviceData.maxNoSnoop, lat2);
+        DebugLog("[IntelMausi]: maxSnoop: 0x%04x (%lluns), maxNoSnoop: 0x%04x (%lluns).\n", pciDeviceData.maxSnoop, lat1, pciDeviceData.maxNoSnoop, lat2);
     }
     /* Get the bus information. */
     adapterData.hw.bus.func = pciDevice->getFunctionNumber();
@@ -94,7 +96,7 @@ done:
 
 error:
     RELEASE(baseMap);
-    baseMap = NULL;
+    baseAddr = NULL;
     adapterData.hw.hw_addr = NULL;
     goto done;
 }
@@ -172,14 +174,17 @@ IOReturn IntelMausi::setPowerStateWakeAction(OSObject *owner, void *arg1, void *
         dev = ethCtlr->pciDevice;
         offset = ethCtlr->pciPMCtrlOffset;
 
-        val16 = dev->extendedConfigRead16(offset);
+        /* Without the capability the offset is 0, the vendor ID. */
+        if (offset) {
+            val16 = dev->extendedConfigRead16(offset);
 
-        val16 &= ~(kPCIPMCSPowerStateMask | kPCIPMCSPMEStatus | kPCIPMCSPMEEnable);
-        val16 |= kPCIPMCSPowerStateD0;
+            val16 &= ~(kPCIPMCSPowerStateMask | kPCIPMCSPMEStatus | kPCIPMCSPMEEnable);
+            val16 |= kPCIPMCSPowerStateD0;
 
-        dev->extendedConfigWrite16(offset, val16);
+            dev->extendedConfigWrite16(offset, val16);
 
-        IOSleep(10);
+            IOSleep(10);
+        }
 
         /* Restore the PCI Command register. */
         ethCtlr->intelEnablePCIDevice(dev);
@@ -201,6 +206,10 @@ IOReturn IntelMausi::setPowerStateSleepAction(OSObject *owner, void *arg1, void 
     if (ethCtlr) {
         dev = ethCtlr->pciDevice;
         offset = ethCtlr->pciPMCtrlOffset;
+
+        /* Without the capability the offset is 0, the vendor ID. */
+        if (!offset)
+            return kIOReturnSuccess;
 
         val16 = dev->extendedConfigRead16(offset);
 
@@ -379,6 +388,7 @@ void IntelMausi::intelDisable()
     u32 ctrl, ctrlExt, rctl, status;
     u32 wufc = adapterData.wol, linkStatus = kIONetworkLinkValid;
     int retval = 0;
+    bool wakeup;
 
     DebugLog("[IntelMausi]: intelDisable()<===");
     DebugLog("[IntelMausi]: wolCapable=%u",wolCapable);
@@ -396,7 +406,9 @@ void IntelMausi::intelDisable()
     if (status & E1000_STATUS_LU)
         wufc &= ~E1000_WUFC_LNKC;
 
-    if (wolActive && wufc) {
+    wakeup = (wolActive && wufc);
+
+    if (wakeup) {
         /* Get interface's IP addresses. */
         getAddressList(&addrData);
 
@@ -451,8 +463,12 @@ void IntelMausi::intelDisable()
     if (adapterData.hw.phy.type == e1000_phy_igp_3) {
         e1000e_igp3_phy_powerdown_workaround_ich8lan(&adapterData.hw);
     } else if (hw->mac.type >= e1000_pch_lpt) {
-        if (wufc && !(wufc & (E1000_WUFC_EX | E1000_WUFC_MC | E1000_WUFC_BC))) {
-            /* ULP does not support wake from unicast, multicast or broadcast. */
+        /* Without wakeup the PHY has been powered down above. */
+        if (wakeup && !enableWoM && !(wufc & (E1000_WUFC_EX | E1000_WUFC_MC | E1000_WUFC_BC))) {
+            /*
+             * ULP does not support wake from unicast, multicast or broadcast. With enableWoM
+             * intelInitPhyWakeup() and intelInitMacWakeup() have added wake from unicast.
+             */
             e1000_enable_ulp_lpt_lp(hw, false);
         }
     }
@@ -482,8 +498,8 @@ void IntelMausi::intelDisable()
                                          lpi_ctrl);
                 (void)retval;
             }
+            hw->phy.ops.release(hw);
         }
-        hw->phy.ops.release(hw);
     }
 
     if (linkUp) {
@@ -1328,7 +1344,7 @@ void IntelMausi::intelVlanStripEnable(struct e1000_adapter *adapter)
  */
 void IntelMausi::intelRssKeyFill(void *buffer, size_t len)
 {
-    assert(len > sizeof(rssHashKey));
+    assert(len <= sizeof(rssHashKey));
     if (isRssSet) {
         memcpy(buffer, rssHashKey, len);
     } else {
@@ -1437,11 +1453,12 @@ void IntelMausi::intelUpdateTxDescTail(UInt32 index)
 {
     if (adapterData.flags2 & FLAG2_PCIM2PCI_ARBITER_WA) {
         struct e1000_hw *hw = &adapterData.hw;
-        s32 ret = __ew32_prepare(hw);
 
+        __ew32_prepare(hw);
         intelWriteMem32(E1000_TDT(0),index);
 
-        if (!ret && (index != intelReadMem32(E1000_TDT(0)))) {
+        /* A wrong value is an error no matter how long the ME was busy. */
+        if (index != intelReadMem32(E1000_TDT(0))) {
             u32 tctl = intelReadMem32(E1000_TCTL);
 
             intelWriteMem32(E1000_TCTL, tctl & ~E1000_TCTL_EN);
@@ -1463,11 +1480,12 @@ void IntelMausi::intelUpdateTxDescTail(UInt32 index)
 void IntelMausi::intelUpdateRxDescTail(UInt32 index)
 {
     struct e1000_hw *hw = &adapterData.hw;
-    s32 ret = __ew32_prepare(hw);
 
+    __ew32_prepare(hw);
     intelWriteMem32(E1000_RDT(0),index);
 
-    if (!ret && (index != intelReadMem32(E1000_RDT(0)))) {
+    /* A wrong value is an error no matter how long the ME was busy. */
+    if (index != intelReadMem32(E1000_RDT(0))) {
         UInt32 rctl = intelReadMem32(E1000_RCTL);
 
         intelWriteMem32(E1000_RCTL, rctl & ~E1000_RCTL_EN);
@@ -1533,6 +1551,10 @@ void IntelMausi::intelFlushTxRing(struct e1000_adapter *adapter)
     struct e1000_data_desc *desc = NULL;
     u32 tdt, tctl, txd_lower = E1000_TXD_CMD_IFCS;
     u16 size = 512;
+
+    /* intelReset() is called by intelStart() before the descriptor ring has been allocated. */
+    if (!txDescArray)
+        return;
 
     tctl = intelReadMem32(E1000_TCTL);
     intelWriteMem32(E1000_TCTL, tctl | E1000_TCTL_EN);
@@ -1930,11 +1952,13 @@ void IntelMausi::intelSetupAdvForMedium(const IONetworkMedium *medium)
         case MEDIUM_INDEX_10HD:
             mac->forced_speed_duplex = ADVERTISE_10_HALF;
             hw->mac.autoneg = 0;
+            hw->fc.requested_mode = e1000_fc_none;
             break;
 
         case MEDIUM_INDEX_10FD:
             mac->forced_speed_duplex = ADVERTISE_10_FULL;
             hw->mac.autoneg = 0;
+            hw->fc.requested_mode = e1000_fc_none;
             break;
 
         case MEDIUM_INDEX_100HD:

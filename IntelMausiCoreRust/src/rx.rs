@@ -7,6 +7,10 @@
 //! makes the buffer an error, counted and dropped like a frame error. Before, a length below 4 wrapped around
 //! to a packet size of about 4 GB, and a length above the buffer size made replaceOrCopyPacket() and
 //! mbuf_setlen() use bytes past the 2048-byte buffer.
+//!
+//! A second one: with the "ignore checksum" bit (IXSM) set the hardware has not checked anything, so there is no
+//! checksum result, whatever the other bits say (as in e1000_rx_checksum() of the Linux driver). Before, the bit
+//! was not looked at.
 
 /// mausi_rx_info in mausi_core.h
 #[repr(C)]
@@ -35,6 +39,7 @@ pub const RX_FRAGMENT: u32 = 3;
 
 // defines.h, IntelMausiEthernet.h
 const STAT_EOP: u32 = 0x02;
+const STAT_IXSM: u32 = 0x04;
 const STAT_VP: u32 = 0x08;
 const STAT_UDPCS: u32 = 0x10;
 const STAT_TCPCS: u32 = 0x20;
@@ -73,7 +78,7 @@ pub fn decode(status: u32, length: u16, vlan: u16, crc: u32, buffer: u32, jumbo:
     if status & STAT_VP != 0 {
         info.vlan = vlan & SPC_VLAN_MASK;
     }
-    if status & (STATERR_IPE | STATERR_TCPE) == 0 {
+    if status & (STAT_IXSM | STATERR_IPE | STATERR_TCPE) == 0 {
         if status & STAT_IPPCS != 0 {
             info.csum_flags |= MBUF_CSUM_DID_IP | MBUF_CSUM_IP_GOOD;
         }
@@ -98,6 +103,9 @@ mod tests {
         assert_eq!((i.csum_flags, i.csum_value), (0xf00, 0xffff));
         // a checksum error: no result
         assert_eq!(decode(ok | STAT_IPPCS | STATERR_IPE, 64, 0, 4, 2048, false).csum_flags, 0);
+        // checksums ignored by the hardware: no result, but still a packet
+        let i = decode(ok | STAT_IXSM | STAT_IPPCS | STAT_TCPCS, 64, 0, 4, 2048, false);
+        assert_eq!((i.kind, i.size, i.csum_flags, i.csum_value), (RX_PACKET, 60, 0, 0));
         assert_eq!(decode(0x01, 64, 0, 4, 2048, false).kind, RX_FRAGMENT);
         assert_eq!(decode(0x01, 64, 0, 0, 2048, true).kind, RX_PART);
         assert_eq!(decode(ok | 0x8000_0000, 64, 0, 4, 2048, false).kind, RX_ERROR);

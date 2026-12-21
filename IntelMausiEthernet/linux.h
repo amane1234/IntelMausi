@@ -141,7 +141,8 @@ static inline int atomic_inc_and_test(volatile SInt32 * addr)
 static inline int
 test_bit(int nr, const volatile unsigned long *addr)
 {
-    return (OSAddAtomic(0, addr) & (1 << nr)) != 0;
+    /* The same numbering as OSTestAndSet() and OSTestAndClear() below: bit 0 is the most significant one of a byte. */
+    return (((const volatile UInt8 *)addr)[nr >> 3] & (0x80 >> (nr & 7))) != 0;
 }
 
 static inline void

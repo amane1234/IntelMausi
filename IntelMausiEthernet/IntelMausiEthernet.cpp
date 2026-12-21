@@ -39,7 +39,7 @@ static_assert(E1000_TXD_CMD_DEXT == 0x20000000 && E1000_TXD_DTYP_D == 0x00100000
               E1000_TXD_CMD_IP == 0x02000000 && E1000_TXD_OPTS_IXSM == 0x100 && E1000_TXD_OPTS_TXSM == 0x200,
               "descriptor bits (tx.rs)");
 static_assert(E1000_RXD_STAT_EOP == 0x02 && E1000_RXD_STAT_VP == 0x08 && E1000_RXD_STAT_UDPCS == 0x10 &&
-              E1000_RXD_STAT_TCPCS == 0x20 && E1000_RXD_STAT_IPPCS == 0x40 &&
+              E1000_RXD_STAT_TCPCS == 0x20 && E1000_RXD_STAT_IPPCS == 0x40 && E1000_RXD_STAT_IXSM == 0x04 &&
               E1000_RXDEXT_STATERR_TCPE == 0x20000000 && E1000_RXDEXT_STATERR_IPE == 0x40000000 &&
               E1000_RXDEXT_ERR_FRAME_ERR_MASK == 0x97000000 && E1000_RXD_SPC_VLAN_MASK == 0x0fff,
               "descriptor status bits (rx.rs)");
@@ -117,20 +117,21 @@ static const struct intelDevice deviceTable[] = {
     { .pciDevId = E1000_DEV_ID_PCH_CMP_I219_V11, .device = board_pch_cnp, .deviceName = "I219V11", .deviceInfo = &e1000_pch_cnp_info },
     { .pciDevId = E1000_DEV_ID_PCH_CMP_I219_LM12, .device = board_pch_spt, .deviceName = "I219LM12", .deviceInfo = &e1000_pch_spt_info },
     { .pciDevId = E1000_DEV_ID_PCH_CMP_I219_V12, .device = board_pch_spt, .deviceName = "I219V12", .deviceInfo = &e1000_pch_spt_info },
-    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_LM13, .device = board_pch_cnp, .deviceName = "I219LM13", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_V13, .device = board_pch_cnp, .deviceName = "I219V13", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_LM14, .device = board_pch_cnp, .deviceName = "I219LM14", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_V14, .device = board_pch_cnp, .deviceName = "I219V14", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_LM15, .device = board_pch_cnp, .deviceName = "I219LM15", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_V15, .device = board_pch_cnp, .deviceName = "I219V15", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_LM16, .device = board_pch_cnp, .deviceName = "I219LM16", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_V16, .device = board_pch_cnp, .deviceName = "I219V16", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_LM17, .device = board_pch_cnp, .deviceName = "I219LM17", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_V17, .device = board_pch_cnp, .deviceName = "I219V17", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_MTP_I219_LM18, .device = board_pch_cnp, .deviceName = "I219LM18", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_MTP_I219_V18, .device = board_pch_cnp, .deviceName = "I219V18", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_MTP_I219_LM19, .device = board_pch_cnp, .deviceName = "I219LM19", .deviceInfo = &e1000_pch_cnp_info },
-    { .pciDevId = E1000_DEV_ID_PCH_MTP_I219_V19, .device = board_pch_cnp, .deviceName = "I219V19", .deviceInfo = &e1000_pch_cnp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_LM13, .device = board_pch_tgp, .deviceName = "I219LM13", .deviceInfo = &e1000_pch_tgp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_V13, .device = board_pch_tgp, .deviceName = "I219V13", .deviceInfo = &e1000_pch_tgp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_LM14, .device = board_pch_tgp, .deviceName = "I219LM14", .deviceInfo = &e1000_pch_tgp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_V14, .device = board_pch_tgp, .deviceName = "I219V14", .deviceInfo = &e1000_pch_tgp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_LM15, .device = board_pch_tgp, .deviceName = "I219LM15", .deviceInfo = &e1000_pch_tgp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_TGP_I219_V15, .device = board_pch_tgp, .deviceName = "I219V15", .deviceInfo = &e1000_pch_tgp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_LM16, .device = board_pch_adp, .deviceName = "I219LM16", .deviceInfo = &e1000_pch_adp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_V16, .device = board_pch_adp, .deviceName = "I219V16", .deviceInfo = &e1000_pch_adp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_LM17, .device = board_pch_adp, .deviceName = "I219LM17", .deviceInfo = &e1000_pch_adp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_V17, .device = board_pch_adp, .deviceName = "I219V17", .deviceInfo = &e1000_pch_adp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_MTP_I219_LM18, .device = board_pch_mtp, .deviceName = "I219LM18", .deviceInfo = &e1000_pch_mtp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_MTP_I219_V18, .device = board_pch_mtp, .deviceName = "I219V18", .deviceInfo = &e1000_pch_mtp_info },
+    /* LM19 and V19 are Alder Point devices in spite of the name (see the e1000e device table). */
+    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_LM19, .device = board_pch_adp, .deviceName = "I219LM19", .deviceInfo = &e1000_pch_adp_info },
+    { .pciDevId = E1000_DEV_ID_PCH_ADP_I219_V19, .device = board_pch_adp, .deviceName = "I219V19", .deviceInfo = &e1000_pch_adp_info },
 
     /* end of table */
     { .pciDevId = 0, .device = 0, .deviceName = NULL, .deviceInfo = NULL }
@@ -202,6 +203,7 @@ bool IntelMausi::init(OSDictionary *properties)
         linkUp = false;
 #ifdef __PRIVATE_SPI__
         polling = false;
+        rxDiscarding = false;
 #else
         stalled = false;
 #endif /* __PRIVATE_SPI__ */
@@ -220,13 +222,13 @@ bool IntelMausi::init(OSDictionary *properties)
         wolCapable = false;
         wolActive = false;
         enableCSO6 = false;
+        enableWoM = false;
         pciPMCtrlOffset = 0;
         maxLatency = 0;
         debugger = NULL;
         hasDebugger = false;
+        bzero(kdpBufArray, sizeof(kdpBufArray));
     }
-
-done:
     return result;
 }
 
@@ -236,18 +238,8 @@ void IntelMausi::free()
 
     DebugLog("[IntelMausi]: free() ===>\n");
 
-    if (workLoop) {
-        if (interruptSource) {
-            workLoop->removeEventSource(interruptSource);
-            RELEASE(interruptSource);
-        }
-        if (timerSource) {
-            workLoop->removeEventSource(timerSource);
-            RELEASE(timerSource);
-        }
-        workLoop->release();
-        workLoop = NULL;
-    }
+    releaseEventSources();
+    RELEASE(workLoop);
     RELEASE(commandGate);
     RELEASE(txQueue);
     RELEASE(mediumDict);
@@ -265,6 +257,7 @@ void IntelMausi::free()
 
     RELEASE(pciDevice);
     freeDMADescriptors();
+    kdpFreePool();
 
     if (mcAddrList) {
         IOFree(mcAddrList, mcListCount * sizeof(IOEthernetAddress));
@@ -275,6 +268,24 @@ void IntelMausi::free()
     DebugLog("[IntelMausi]: free() <===\n");
 
     super::free();
+}
+
+void IntelMausi::releaseEventSources()
+{
+    if (interruptSource) {
+        if (workLoop)
+            workLoop->removeEventSource(interruptSource);
+
+        RELEASE(interruptSource);
+    }
+    if (timerSource) {
+        timerSource->cancelTimeout();
+
+        if (workLoop)
+            workLoop->removeEventSource(timerSource);
+
+        RELEASE(timerSource);
+    }
 }
 
 bool IntelMausi::start(IOService *provider)
@@ -296,6 +307,8 @@ bool IntelMausi::start(IOService *provider)
         IOLog("[IntelMausi]: IOEthernetController::start failed.\n");
         goto done;
     }
+    /* From here on every failure has to leave with result == false. */
+    result = false;
     multicastMode = false;
     promiscusMode = false;
     mcAddrList = NULL;
@@ -305,7 +318,7 @@ bool IntelMausi::start(IOService *provider)
 
     if (!pciDevice) {
         IOLog("[IntelMausi]: No provider.\n");
-        goto done;
+        goto error0;
     }
     pciDevice->retain();
 
@@ -323,31 +336,32 @@ bool IntelMausi::start(IOService *provider)
     }
     if (!setupMediumDict()) {
         IOLog("[IntelMausi]: Failed to setup medium dictionary.\n");
-        goto error2;
+        goto error3;
     }
     commandGate = getCommandGate();
 
     if (!commandGate) {
         IOLog("[IntelMausi]: getCommandGate() failed.\n");
-        goto error2;
+        goto error3;
     }
     commandGate->retain();
 
     if (!setupDMADescriptors()) {
         IOLog("[IntelMausi]: Error allocating DMA descriptors.\n");
-        goto error3;
+        goto error4;
     }
 
     if (!initEventSources(provider)) {
         IOLog("[IntelMausi]: initEventSources() failed.\n");
-        goto error4;
+        goto error5;
     }
 
     result = attachInterface(reinterpret_cast<IONetworkInterface**>(&netif));
 
     if (!result) {
         IOLog("[IntelMausi]: attachInterface() failed.\n");
-        goto error4;
+        netif = NULL;
+        goto error5;
     }
     pciDevice->close(this);
     result = true;
@@ -355,18 +369,27 @@ bool IntelMausi::start(IOService *provider)
 done:
     return result;
 
-error4:
+error5:
+    releaseEventSources();
+    RELEASE(txQueue);
     freeDMADescriptors();
 
-error3:
+error4:
     RELEASE(commandGate);
+
+error3:
+    /* intelStart() took control of the hardware. Give it back to the firmware. */
+    e1000e_release_hw_control(&adapterData);
 
 error2:
     pciDevice->close(this);
 
 error1:
-    pciDevice->release();
-    pciDevice = NULL;
+    RELEASE(pciDevice);
+
+error0:
+    /* super::start() has joined the power management tree. */
+    super::stop(provider);
     goto done;
 }
 
@@ -375,26 +398,29 @@ void IntelMausi::stop(IOService *provider)
     UInt32 i;
 
     if (netif) {
+        detachInterface(netif);
+
+        /* attachInterface() returned a reference which is ours. */
+        RELEASE(netif);
+    }
+    if (baseAddr) {
+        /*
+         * With WoL active the receiver has been left enabled by intelDisable()
+         * so that we must stop DMA before the buffers are freed.
+         */
+        intelDisableIRQ();
+        intelWriteMem32(E1000_RCTL, intelReadMem32(E1000_RCTL) & ~E1000_RCTL_EN);
+        intelWriteMem32(E1000_TCTL, intelReadMem32(E1000_TCTL) & ~E1000_TCTL_EN);
+        intelFlush();
+        IOSleep(10);
+
         /*
          * Let the firmware know that the network interface is now closed.
          */
         e1000e_release_hw_control(&adapterData);
-
-        detachInterface(netif);
-        netif = NULL;
     }
-    if (workLoop) {
-        if (interruptSource) {
-            workLoop->removeEventSource(interruptSource);
-            RELEASE(interruptSource);
-        }
-        if (timerSource) {
-            workLoop->removeEventSource(timerSource);
-            RELEASE(timerSource);
-        }
-        workLoop->release();
-        workLoop = NULL;
-    }
+    releaseEventSources();
+    RELEASE(workLoop);
     RELEASE(commandGate);
     RELEASE(txQueue);
     RELEASE(mediumDict);
@@ -403,6 +429,11 @@ void IntelMausi::stop(IOService *provider)
         mediumTable[i] = NULL;
 
     freeDMADescriptors();
+
+    /* The debugger nub has been terminated with the other clients before. */
+    hasDebugger = false;
+    RELEASE(debugger);
+    kdpFreePool();
 
     if (mcAddrList) {
         IOFree(mcAddrList, mcListCount * sizeof(IOEthernetAddress));
@@ -445,6 +476,10 @@ IOReturn IntelMausi::setPowerState(unsigned long powerStateOrdinal, IOService *p
     }
     DebugLog("[IntelMausi]: switching to power state %lu.\n", powerStateOrdinal);
 
+    if (!commandGate || !pciDevice) {
+        DebugLog("[IntelMausi]: setPowerState() called while the driver is not running.\n");
+        goto done;
+    }
     if (powerStateOrdinal == kPowerStateOff)
         commandGate->runAction(setPowerStateSleepAction);
     else
@@ -462,22 +497,37 @@ void IntelMausi::systemWillShutdown(IOOptionBits specifier)
 {
     DebugLog("[IntelMausi]: systemWillShutdown() ===>\n");
 
-    if ((kIOMessageSystemWillPowerOff | kIOMessageSystemWillRestart) & specifier) {
-        disable(netif);
-
-        /* Restore the original MAC address. */
-        adapterData.hw.mac.ops.rar_set(&adapterData.hw, adapterData.hw.mac.perm_addr, 0);
-
-        /*
-         * Let the firmware know that the network interface is now closed
-         */
-        e1000e_release_hw_control(&adapterData);
+    /* These are message codes, not flags. */
+    if ((specifier == kIOMessageSystemWillPowerOff) || (specifier == kIOMessageSystemWillRestart)) {
+        /* Interrupts and timers are still active, so that this must be serialized with the workloop. */
+        if (commandGate && baseAddr)
+            commandGate->runAction(systemShutdownAction);
     }
 
     DebugLog("[IntelMausi]: systemWillShutdown() <===\n");
 
     /* Must call super on shutdown or system will stall. */
     super::systemWillShutdown(specifier);
+}
+
+IOReturn IntelMausi::systemShutdownAction(OSObject *owner, void *arg1, void *arg2, void *arg3, void *arg4)
+{
+    IntelMausi *ethCtlr = OSDynamicCast(IntelMausi, owner);
+
+    if (ethCtlr) {
+        struct e1000_hw *hw = &ethCtlr->adapterData.hw;
+
+        ethCtlr->driverDisable();
+
+        /* Restore the original MAC address. */
+        hw->mac.ops.rar_set(hw, hw->mac.perm_addr, 0);
+
+        /*
+         * Let the firmware know that the network interface is now closed
+         */
+        e1000e_release_hw_control(&ethCtlr->adapterData);
+    }
+    return kIOReturnSuccess;
 }
 
 /* IONetworkController methods. */
@@ -514,12 +564,31 @@ void IntelMausi::freePacketEx(mbuf_t pkt, IOOptionBits options)
         return;
     }
 
+    /* sendPacket() writes to the packets of the pool, so that only a single mbuf which owns its data is suitable. */
+    if (mbuf_next(pkt) || !(mbuf_flags(pkt) & MBUF_PKTHDR) || mbuf_mclhasreference(pkt)) {
+        freePacket(pkt, options);
+        return;
+    }
+
     for (i = 0; i < kNumKdpDesc; i++) {
         if (!kdpBufArray[i] && OSCompareAndSwapPtr(NULL, pkt, &kdpBufArray[i]))
             return;
     }
 
     freePacket(pkt, options);
+}
+
+void IntelMausi::kdpFreePool()
+{
+    mbuf_t m;
+    UInt16 i;
+
+    for (i = 0; i < kNumKdpDesc; i++) {
+        m = kdpBufArray[i];
+
+        if (m && OSCompareAndSwapPtr(m, NULL, &kdpBufArray[i]))
+            freePacket(m);
+    }
 }
 
 void IntelMausi::kdpStartup()
@@ -532,15 +601,12 @@ void IntelMausi::kdpStartup()
         return;
     }
 
-    /* Allocate pool array, note that we do not free it presently */
+    /* Allocate pool array. It is freed when the driver is stopped. */
     for (i = 0; i < kNumKdpDesc; i++) {
         kdpBufArray[i] = allocatePacket(KDP_MAXPACKET);
         if (!kdpBufArray[i]) {
             IOLog("[IntelMausi]: cannot allocate kdp pool(%d)\n", i);
-            while (i > 0) {
-                freePacket(kdpBufArray[i - 1]);
-                i--;
-            }
+            kdpFreePool();
             return;
         }
     }
@@ -548,6 +614,10 @@ void IntelMausi::kdpStartup()
     setProperty("location", "1");
     hasDebugger = attachDebuggerClient(&debugger);
     DebugLog("[IntelMausi]: attachDebuggerClient(%p) - %d\n", debugger, hasDebugger);
+
+    /* We get here again on the next link up. */
+    if (!hasDebugger)
+        kdpFreePool();
 }
 
 bool IntelMausi::isKdpPacket(UInt8 *data, UInt32 len)
@@ -594,6 +664,7 @@ void IntelMausi::receivePacket(void *pkt, UInt32 *pktSizeOut, UInt32 timeout)
     union e1000_rx_desc_extended *desc = &rxDescArray[rxNextDescIndex];
     mbuf_t bufPkt;
     UInt64 addr;
+    UInt32 status;
     UInt32 pktSize;
     bool isReceived = false;
     UInt32 costTime = 0;
@@ -603,7 +674,7 @@ void IntelMausi::receivePacket(void *pkt, UInt32 *pktSizeOut, UInt32 timeout)
     /* WARNING: This routine is NOT allowed to allocate memory or block the thread (e.g. use mutexes, IOSleep). */
 
     while (!isReceived && costTime < timeout) {
-        while (!isReceived && (OSSwapLittleToHostInt32(desc->wb.upper.status_error) & E1000_RXD_STAT_DD)) {
+        while (!isReceived && ((status = OSSwapLittleToHostInt32(desc->wb.upper.status_error)) & E1000_RXD_STAT_DD)) {
             if (!(isEnabled && linkUp) || forceReset) {
                 DebugLog("[IntelMausi]: receivePacket  Interface down. Waiting...\n");
                 break;
@@ -614,8 +685,9 @@ void IntelMausi::receivePacket(void *pkt, UInt32 *pktSizeOut, UInt32 timeout)
             pktSize = OSSwapLittleToHostInt16(desc->wb.upper.length);
 
             /* Copy current packet to KDP if it is valid, otherwise discard. */
-            if (pktSize > 0 && pktSize <= KDP_MAXPACKET) {
-                uint32_t counter = 0;
+            if ((status & E1000_RXDEXT_ERR_FRAME_ERR_MASK) || !(status & E1000_RXD_STAT_EOP)) {
+                DebugLog("[IntelMausi]: receivePacket  drop bad packet  status 0x%08x.\n", status);
+            } else if (pktSize > 0 && pktSize <= KDP_MAXPACKET) {
                 uint32_t usedSize = 0;
                 mbuf_t pktWalker = bufPkt;
 
@@ -627,11 +699,10 @@ void IntelMausi::receivePacket(void *pkt, UInt32 *pktSizeOut, UInt32 timeout)
                     memcpy((UInt8 *)pkt + usedSize, mbuf_data(pktWalker), pkl);
                     usedSize += pkl;
                     pktWalker = mbuf_next(pktWalker);
-                    ++counter;
                 }
 
                 if (usedSize != pktSize) {
-                    DebugLog("[IntelMausi]: receivePacket  invalid packet %u vs %u in %u chunks.\n", usedSize, pktSize, counter);
+                    DebugLog("[IntelMausi]: receivePacket  invalid packet %u vs %u.\n", usedSize, pktSize);
                 } else if (isKdpPacket((UInt8 *)pkt, usedSize)) {
                     *pktSizeOut = usedSize;
                     isReceived = true;
@@ -723,8 +794,19 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
         return;
     }
 
+    /*
+     * The packet might have been used for regular traffic before so that we have to
+     * reset the data pointer, both lengths and any offload request it still has.
+     */
+    if (mbuf_setdata(m, mbuf_datastart(m), pktSize)) {
+        IOLog("[IntelMausi]:sendPacket  Unusable packet in kdpBufArray. Dropping packets.\n");
+        freePacketEx(m, kDelayFree);
+        return;
+    }
+    mbuf_pkthdr_setlen(m, pktSize);
+    mbuf_clear_csum_requested(m);
+    mbuf_clear_vlan_tag(m);
     memcpy(mbuf_data(m), pkt, pktSize);
-    mbuf_setlen(m, pktSize);
 
     /* I believe this should never trigger but just in case. */
     for (i = 0; i < 100 && !(txNumFreeDesc >= (kMaxSegs + kTxSpareDescs)); i++) {
@@ -762,7 +844,6 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
     len = offload.cmd_and_length;
     mss = offload.mss;
 #else
-    ctxDescs = (offloadFlags != 0);
     if (offloadFlags & (kChecksumUDPIPv6 | kChecksumTCPIPv6 | kChecksumIP | kChecksumUDP | kChecksumTCP)) {
         numDescs = 1;
         cmd = (E1000_TXD_CMD_DEXT | E1000_TXD_DTYP_D);
@@ -804,6 +885,8 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
             word2 = E1000_TXD_OPTS_TXSM;
         }
     }
+    /* Write a context descriptor only if there is one accounted for in numDescs. */
+    ctxDescs = numDescs;
 #endif
 
     /* Next get the VLAN tag and command bit. */
@@ -878,11 +961,13 @@ IOReturn IntelMausi::driverEnable()
         result = kIOReturnSuccess;
         goto done;
     }
-    if (!pciDevice || pciDevice->isOpen()) {
+    if (!pciDevice || pciDevice->isOpen() || !pciDevice->open(this)) {
         IOLog("[IntelMausi]: Unable to open PCI device.\n");
         goto done;
     }
-    pciDevice->open(this);
+    /* Must be cleared first as intelEnable() might request a reset. */
+    forceReset = false;
+    eeeMode = 0;
 
     intelEnable();
 
@@ -903,8 +988,6 @@ IOReturn IntelMausi::driverEnable()
 #endif /* __PRIVATE_SPI__ */
 
     isEnabled = true;
-    forceReset = false;
-    eeeMode = 0;
 
     result = kIOReturnSuccess;
 
@@ -939,6 +1022,9 @@ IOReturn IntelMausi::driverDisable()
     isEnabled = false;
     forceReset = false;
     eeeMode = 0;
+
+    /* The interface restores its filters after the controller has been enabled again. */
+    promiscusMode = false;
 
     timerSource->cancelTimeout();
     txDescDoneCount = txDescDoneLast = 0;
@@ -1024,7 +1110,6 @@ IOReturn IntelMausi::outputStart(IONetworkInterface *interface, IOOptionBits opt
         len = offload.cmd_and_length;
         mss = offload.mss;
 #else
-        ctxDescs = (offloadFlags != 0);
         if (offloadFlags & (kChecksumUDPIPv6 | kChecksumTCPIPv6 | kChecksumIP | kChecksumUDP | kChecksumTCP)) {
             numDescs = 1;
             cmd = (E1000_TXD_CMD_DEXT | E1000_TXD_DTYP_D);
@@ -1066,6 +1151,8 @@ IOReturn IntelMausi::outputStart(IONetworkInterface *interface, IOOptionBits opt
                 word2 = E1000_TXD_OPTS_TXSM;
             }
         }
+        /* Write a context descriptor only if there is one accounted for in numDescs. */
+        ctxDescs = numDescs;
 #endif
 
         /* Next get the VLAN tag and command bit. */
@@ -1179,7 +1266,7 @@ UInt32 IntelMausi::outputPacket(mbuf_t m, void *param)
     }
     if (mbuf_get_tso_requested(m, &offloadFlags, &mss)) {
         DebugLog("[IntelMausi]: mbuf_get_tso_requested() failed. Dropping packet.\n");
-        goto done;
+        goto error;
     }
     /* First prepare the header and the command bits. */
     mbuf_get_csum_requested(m, &offloadFlags, &mss);
@@ -1195,7 +1282,6 @@ UInt32 IntelMausi::outputPacket(mbuf_t m, void *param)
     len = offload.cmd_and_length;
     mss = offload.mss;
 #else
-    ctxDescs = (offloadFlags != 0);
     if (offloadFlags & (kChecksumUDPIPv6 | kChecksumTCPIPv6 | kChecksumIP | kChecksumUDP | kChecksumTCP)) {
         numDescs = 1;
         cmd = (E1000_TXD_CMD_DEXT | E1000_TXD_DTYP_D);
@@ -1237,6 +1323,8 @@ UInt32 IntelMausi::outputPacket(mbuf_t m, void *param)
             word2 = E1000_TXD_OPTS_TXSM;
         }
     }
+    /* Write a context descriptor only if there is one accounted for in numDescs. */
+    ctxDescs = numDescs;
 #endif
     /* Next get the VLAN tag and command bit. */
     if (!mbuf_get_vlan_tag(m, &vlanTag)) {
@@ -1407,41 +1495,35 @@ bool IntelMausi::configureInterface(IONetworkInterface *interface)
 
     /* Get the generic network statistics structure. */
     data = interface->getParameter(kIONetworkStatsKey);
+    netStats = data ? (IONetworkStats *)data->getBuffer() : NULL;
 
-    if (data) {
-        netStats = (IONetworkStats *)data->getBuffer();
-
-        if (!netStats) {
-            IOLog("[IntelMausi]: Error getting IONetworkStats\n.");
-            result = false;
-            goto done;
-        }
+    if (!netStats) {
+        IOLog("[IntelMausi]: Error getting IONetworkStats.\n");
+        result = false;
+        goto done;
     }
     /* Get the Ethernet statistics structure. */
     data = interface->getParameter(kIOEthernetStatsKey);
+    etherStats = data ? (IOEthernetStats *)data->getBuffer() : NULL;
 
-    if (data) {
-        etherStats = (IOEthernetStats *)data->getBuffer();
-
-        if (!etherStats) {
-            IOLog("[IntelMausi]: Error getting IOEthernetStats\n.");
-            result = false;
-            goto done;
-        }
+    if (!etherStats) {
+        IOLog("[IntelMausi]: Error getting IOEthernetStats.\n");
+        result = false;
+        goto done;
     }
 
 #ifdef __PRIVATE_SPI__
     error = interface->configureOutputPullModel(384, 0, 0, IONetworkInterface::kOutputPacketSchedulingModelNormal);
 
     if (error != kIOReturnSuccess) {
-        IOLog("[IntelMausi]: configureOutputPullModel() failed\n.");
+        IOLog("[IntelMausi]: configureOutputPullModel() failed.\n");
         result = false;
         goto done;
     }
     error = interface->configureInputPacketPolling(kNumRxDesc, kIONetworkWorkLoopSynchronous);
 
     if (error != kIOReturnSuccess) {
-        IOLog("[IntelMausi]: configureInputPacketPolling() failed\n.");
+        IOLog("[IntelMausi]: configureInputPacketPolling() failed.\n");
         result = false;
         goto done;
     }
@@ -1510,6 +1592,10 @@ IOReturn IntelMausi::setMulticastMode(bool active)
 
     rxControl = intelReadMem32(E1000_RCTL);
     rxControl &= ~(E1000_RCTL_UPE | E1000_RCTL_MPE);
+
+    /* This is also called by intelConfigure() after a reset and must not end promiscuous mode. */
+    if (promiscusMode)
+        rxControl |= (E1000_RCTL_UPE | E1000_RCTL_MPE);
 
     if (active)
         hw->mac.ops.update_mc_addr_list(hw, (UInt8 *)mcAddrList, mcListCount);
@@ -1690,22 +1776,44 @@ IOReturn IntelMausi::selectMedium(const IONetworkMedium *medium)
         intelSetupAdvForMedium(medium);
         setCurrentMedium(medium);
 
-        timerSource->cancelTimeout();
-        updateStatistics(&adapterData);
-        intelRestart();
+        /* While disabled the new settings are just saved for intelEnable(). */
+        if (isEnabled) {
+            timerSource->cancelTimeout();
+            updateStatistics(&adapterData);
+            intelRestart();
+        }
     }
 
     DebugLog("[IntelMausi]: selectMedium() <===\n");
 
-done:
     return result;
+}
+
+/*
+ * The largest frame the hardware and the receive code support, including
+ * the ethernet header and FCS but without a VLAN tag.
+ */
+UInt32 IntelMausi::getMaxFrameSize() const
+{
+    UInt32 maxFrame = kMaxPacketSize;
+
+    /* max_hw_frame_size is the size of a tagged frame. */
+    if (adapterData.max_hw_frame_size)
+        maxFrame = min(maxFrame, adapterData.max_hw_frame_size - kVlanTagSize);
+
+#ifndef __PRIVATE_SPI__
+    /* rxInterrupt() doesn't support packets spanning several buffers. */
+    maxFrame = min(maxFrame, (UInt32)kRxBufferPktSize);
+#endif /* __PRIVATE_SPI__ */
+
+    return maxFrame;
 }
 
 IOReturn IntelMausi::getMaxPacketSize(UInt32 * maxSize) const
 {
     DebugLog("[IntelMausi]: getMaxPacketSize() ===>\n");
 
-    *maxSize = kMaxPacketSize;
+    *maxSize = getMaxFrameSize();
 
     DebugLog("[IntelMausi]: getMaxPacketSize() <===\n");
 
@@ -1718,18 +1826,19 @@ IOReturn IntelMausi::setMaxPacketSize(UInt32 maxSize)
 
     DebugLog("[IntelMausi]: setMaxPacketSize() ===>\n");
 
-    if (maxSize <= kMaxPacketSize) {
+    if ((maxSize >= (ETH_ZLEN + ETH_FCS_LEN)) && (maxSize <= getMaxFrameSize())) {
         mtu = maxSize - (ETH_HLEN + ETH_FCS_LEN);
         adapterData.max_frame_size = maxSize;
 
         DebugLog("[IntelMausi]: maxSize: %u, mtu: %u\n", maxSize, mtu);
 
-        /* Force reinitialization. */
-        setLinkDown();
-        timerSource->cancelTimeout();
-        updateStatistics(&adapterData);
-        intelRestart();
-
+        /* Force reinitialization. While disabled intelEnable() will take care of the new size. */
+        if (isEnabled) {
+            setLinkDown();
+            timerSource->cancelTimeout();
+            updateStatistics(&adapterData);
+            intelRestart();
+        }
         result = kIOReturnSuccess;
     }
 
@@ -1776,8 +1885,9 @@ done:
 #else
     if (stalled && (txNumFreeDesc > kTxQueueWakeTreshhold)) {
         DebugLog("[IntelMausi]: Restart stalled queue!\n");
-        txQueue->service(IOBasicOutputQueue::kServiceAsync);
+        /* Clear the flag first as the queue might stall again at once. */
         stalled = false;
+        txQueue->service(IOBasicOutputQueue::kServiceAsync);
     }
     etherStats->dot3TxExtraEntry.interrupts++;
 #endif /* __PRIVATE_SPI__ */
@@ -1809,6 +1919,12 @@ UInt32 IntelMausi::rxInterrupt(IONetworkInterface *interface, uint32_t maxCount,
     while (((status = OSSwapLittleToHostInt32(desc->wb.upper.status_error)) & E1000_RXD_STAT_DD) && (goodPkts < maxCount)) {
         addr = rxBufArray[rxNextDescIndex].phyAddr;
         bufPkt = rxBufArray[rxNextDescIndex].mbuf;
+
+        /* Skip the remaining buffers of a jumbo frame we had to drop. */
+        if (rxDiscarding) {
+            rxDiscarding = !(status & E1000_RXD_STAT_EOP);
+            goto nextDesc;
+        }
 #if defined(MAUSI_RUST)
         mausi_rx_decode(status, OSSwapLittleToHostInt16(desc->wb.upper.length), OSSwapLittleToHostInt16(desc->wb.upper.vlan),
                         0, kRxBufferPktSize, true, &rxInfo);
@@ -1821,12 +1937,13 @@ UInt32 IntelMausi::rxInterrupt(IONetworkInterface *interface, uint32_t maxCount,
         pktSize = OSSwapLittleToHostInt16(desc->wb.upper.length);
         vlanTag = (status & E1000_RXD_STAT_VP) ? (OSSwapLittleToHostInt16(desc->wb.upper.vlan) & E1000_RXD_SPC_VLAN_MASK) : 0;
 
-        /* Skip bad packet. */
-        if (status & E1000_RXDEXT_ERR_FRAME_ERR_MASK) {
+        /* Skip bad packet (a frame error, or a length the buffer cannot hold). */
+        if ((status & E1000_RXDEXT_ERR_FRAME_ERR_MASK) || (pktSize > kRxBufferPktSize)) {
 #endif
             DebugLog("[IntelMausi]: Bad packet.\n");
             etherStats->dot3StatsEntry.internalMacReceiveErrors++;
             discardPacketFragment(true);
+            rxDiscarding = !(status & E1000_RXD_STAT_EOP);
             goto nextDesc;
         }
         newPkt = replaceOrCopyPacket(&bufPkt, pktSize, &replaced);
@@ -1836,6 +1953,7 @@ UInt32 IntelMausi::rxInterrupt(IONetworkInterface *interface, uint32_t maxCount,
             //DebugLog("[IntelMausi]: replaceOrCopyPacket() failed.\n");
             etherStats->dot3RxExtraEntry.resourceErrors++;
             discardPacketFragment(true);
+            rxDiscarding = !(status & E1000_RXD_STAT_EOP);
             goto nextDesc;
         }
 
@@ -1848,6 +1966,7 @@ UInt32 IntelMausi::rxInterrupt(IONetworkInterface *interface, uint32_t maxCount,
                 etherStats->dot3RxExtraEntry.resourceErrors++;
                 freePacketEx(bufPkt);
                 discardPacketFragment(true);
+                rxDiscarding = !(status & E1000_RXD_STAT_EOP);
                 goto nextDesc;
             }
             addr = rxSegment.location;
@@ -1977,8 +2096,8 @@ void IntelMausi::rxInterrupt()
         pktSize = OSSwapLittleToHostInt16(desc->wb.upper.length) - crcSize;
         vlanTag = (status & E1000_RXD_STAT_VP) ? (OSSwapLittleToHostInt16(desc->wb.upper.vlan) & E1000_RXD_SPC_VLAN_MASK) : 0;
 
-        /* Skip bad packet. */
-        if (status & E1000_RXDEXT_ERR_FRAME_ERR_MASK) {
+        /* Skip bad packet (a frame error, or a length the buffer cannot hold, which includes one below crcSize). */
+        if ((status & E1000_RXDEXT_ERR_FRAME_ERR_MASK) || (pktSize > kRxBufferPktSize)) {
 #endif
             DebugLog("[IntelMausi]: Bad packet.\n");
             etherStats->dot3StatsEntry.internalMacReceiveErrors++;
@@ -2097,10 +2216,18 @@ void IntelMausi::checkLinkStatus()
 void IntelMausi::interruptOccurred(OSObject *client, IOInterruptEventSource *src, int count)
 {
     struct e1000_hw *hw = &adapterData.hw;
-    UInt32 icr = intelReadMem32(E1000_ICR); /* read ICR disables interrupts using IAM */
-
+    UInt32 icr, ims;
 #ifdef __PRIVATE_SPI__
     UInt32 packets;
+#endif /* __PRIVATE_SPI__ */
+
+    /* A late interrupt must not touch the hardware or reenable interrupts after the interface has been disabled. */
+    if (!isEnabled)
+        return;
+
+    icr = intelReadMem32(E1000_ICR); /* read ICR disables interrupts using IAM */
+
+#ifdef __PRIVATE_SPI__
 
     if (!polling) {
         if (icr & (E1000_ICR_TXDW | E1000_ICR_TXQ0)) {
@@ -2141,8 +2268,22 @@ void IntelMausi::interruptOccurred(OSObject *client, IOInterruptEventSource *src
     if (icr & (E1000_ICR_LSC | E1000_IMS_RXSEQ)) {
         checkLinkStatus();
     }
-    /* Reenable interrupts by setting the bits in the mask register. */
-    intelWriteMem32(E1000_IMS, icr);
+    /*
+     * Reenable interrupts by setting the bits in the mask register. As reading ICR masked
+     * all of them, writing back icr would leave those disabled which weren't pending.
+     */
+    ims = IMS_ENABLE_MASK;
+
+    if (hw->mac.type >= e1000_pch_lpt)
+        ims |= E1000_IMS_ECCER;
+
+#ifdef __PRIVATE_SPI__
+    /* Rx and tx interrupts stay disabled while polling, see setInputPacketPollingEnable(). */
+    if (polling)
+        ims = (E1000_IMS_LSC | E1000_IMS_RXSEQ);
+#endif /* __PRIVATE_SPI__ */
+
+    intelWriteMem32(E1000_IMS, ims);
 }
 
 #pragma mark --- rx poll methods ---
@@ -2384,8 +2525,8 @@ void IntelMausi::setLinkUp()
     txQueue->start();
 
     if (stalled) {
-        txQueue->service();
         stalled = false;
+        txQueue->service();
         DebugLog("[IntelMausi]: Restart stalled queue!\n");
     }
 #endif /* __PRIVATE_SPI__ */
@@ -2457,7 +2598,8 @@ void IntelMausi::setLinkDown()
 
 inline void IntelMausi::intelGetChecksumResult(mbuf_t m, UInt32 status)
 {
-    if (!(status & (E1000_RXDEXT_STATERR_IPE | E1000_RXDEXT_STATERR_TCPE))) {
+    /* With IXSM set the hardware hasn't checked anything and the other bits are meaningless. */
+    if (!(status & (E1000_RXD_STAT_IXSM | E1000_RXDEXT_STATERR_IPE | E1000_RXDEXT_STATERR_TCPE))) {
         mbuf_csum_performed_flags_t performed = 0;
         UInt32 value = 0;
 
@@ -2503,8 +2645,6 @@ bool IntelMausi::intelIdentifyChip()
         }
         id = deviceTable[++i].pciDevId;
     }
-
-done:
     return result;
 }
 
@@ -2602,7 +2742,8 @@ bool IntelMausi::intelStart()
         IOLog("[IntelMausi]: NVM Read Error while reading MAC address.\n");
 
     if (!is_valid_ether_addr(mac->addr)) {
-        IOLog("[IntelMausi]: Invalid MAC Address: %pM\n", mac->addr);
+        IOLog("[IntelMausi]: Invalid MAC Address: %02x:%02x:%02x:%02x:%02x:%02x\n",
+              mac->addr[0], mac->addr[1], mac->addr[2], mac->addr[3], mac->addr[4], mac->addr[5]);
         goto error_eeprom;
     }
     /* Initialize link parameters. User can change them with ethtool */
@@ -2638,6 +2779,10 @@ bool IntelMausi::intelStart()
     if (ret_val)
         DebugLog("[IntelMausi]: NVM read error getting WoL initial values: %d\n", ret_val);
     else if (eeprom_data & eeprom_apme_mask)
+        adapterData.eeprom_wol |= E1000_WUFC_MAG;
+
+    /* wolActive is only set here if WoL is forced (-mausiwol or mausi-force-wol), whatever the EEPROM says. */
+    if (wolActive)
         adapterData.eeprom_wol |= E1000_WUFC_MAG;
 
     /* now that we have the eeprom settings, apply the special cases

@@ -218,7 +218,7 @@ void IntelMausi::getParams()
     if (versionString)
         DebugLog("[IntelMausi]: Version %s using max interrupt rates [%u; %u; %u].\n", versionString->getCStringNoCopy(), newIntrRate10, newIntrRate100, newIntrRate1000);
     else
-        DebugLog("[IntelMausi]: Using max interrupt rates [%u; %u; %u].\n", intrThrValue10, intrThrValue100, intrThrValue1000);
+        DebugLog("[IntelMausi]: Using max interrupt rates [%u; %u; %u].\n", newIntrRate10, newIntrRate100, newIntrRate1000);
 }
 
 bool IntelMausi::setupMediumDict()
@@ -237,21 +237,23 @@ bool IntelMausi::setupMediumDict()
     }
     mediumDict = OSDictionary::withCapacity(count + 1);
 
-    if (mediumDict) {
-        for (i = MEDIUM_INDEX_AUTO; i < count; i++) {
-            medium = IONetworkMedium::medium(mediumTypeArray[i], mediumSpeedArray[i], 0, i);
+    if (!mediumDict)
+        goto error1;
 
-            if (!medium)
-                goto error1;
+    for (i = MEDIUM_INDEX_AUTO; i < count; i++) {
+        medium = IONetworkMedium::medium(mediumTypeArray[i], mediumSpeedArray[i], 0, i);
 
-            result = IONetworkMedium::addMedium(mediumDict, medium);
-            medium->release();
-
-            if (!result)
-                goto error1;
-
-            mediumTable[i] = medium;
+        if (!medium) {
+            result = false;
+            goto error1;
         }
+        result = IONetworkMedium::addMedium(mediumDict, medium);
+        medium->release();
+
+        if (!result)
+            goto error1;
+
+        mediumTable[i] = medium;
     }
     result = publishMediumDictionary(mediumDict);
 
@@ -263,7 +265,7 @@ done:
 
 error1:
     IOLog("[IntelMausi]: Error creating medium dictionary.\n");
-    mediumDict->release();
+    RELEASE(mediumDict);
 
     for (i = MEDIUM_INDEX_AUTO; i < MEDIUM_INDEX_COUNT; i++)
         mediumTable[i] = NULL;
@@ -302,7 +304,11 @@ bool IntelMausi::initEventSources(IOService *provider)
         IOLog("[IntelMausi]: MSI interrupt could not be enabled.\n");
         goto error1;
     }
-    workLoop->addEventSource(interruptSource);
+    if (workLoop->addEventSource(interruptSource) != kIOReturnSuccess) {
+        IOLog("[IntelMausi]: Failed to add the interrupt source to the workloop.\n");
+        RELEASE(interruptSource);
+        goto error1;
+    }
 
     timerSource = IOTimerEventSource::timerEventSource(this, OSMemberFunctionCast(IOTimerEventSource::Action, this, &IntelMausi::timerAction));
 
@@ -310,7 +316,11 @@ bool IntelMausi::initEventSources(IOService *provider)
         IOLog("[IntelMausi]: Failed to create IOTimerEventSource.\n");
         goto error2;
     }
-    workLoop->addEventSource(timerSource);
+    if (workLoop->addEventSource(timerSource) != kIOReturnSuccess) {
+        IOLog("[IntelMausi]: Failed to add the timer to the workloop.\n");
+        RELEASE(timerSource);
+        goto error2;
+    }
 
     result = true;
 
@@ -519,6 +529,7 @@ error2:
 
 error1:
     txBufDesc->release();
+    txDescArray = NULL;
     txBufDesc = NULL;
     goto done;
 }
@@ -530,6 +541,7 @@ void IntelMausi::freeDMADescriptors()
     if (txBufDesc) {
         txBufDesc->complete();
         txBufDesc->release();
+        txDescArray = NULL;
         txBufDesc = NULL;
         txPhyAddr = 0;
     }
@@ -554,6 +566,12 @@ void IntelMausi::freeDMADescriptors()
     }
     RELEASE(rxMbufCursor);
 
+    for (i = 0; i < kNumTxDesc; i++) {
+        if (txBufArray[i].mbuf) {
+            freePacket(txBufArray[i].mbuf);
+            txBufArray[i].mbuf = NULL;
+        }
+    }
     for (i = 0; i < kNumRxDesc; i++) {
         if (rxBufArray[i].mbuf) {
             freePacket(rxBufArray[i].mbuf);
@@ -596,6 +614,9 @@ void IntelMausi::clearDescriptors()
 
     /* Free packet fragments which haven't been upstreamed yet.  */
     discardPacketFragment();
+#ifdef __PRIVATE_SPI__
+    rxDiscarding = false;
+#endif /* __PRIVATE_SPI__ */
 
     DebugLog("[IntelMausi]: clearDescriptors() <===\n");
 }
