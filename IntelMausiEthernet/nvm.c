@@ -547,7 +547,7 @@ s32 e1000e_validate_nvm_checksum_generic(struct e1000_hw *hw)
 {
     s32 ret_val;
     u16 checksum = 0;
-    u16 i, nvm_data;
+    u16 i, nvm_data = 0;
 
     for (i = 0; i < (NVM_CHECKSUM_REG + 1); i++) {
         ret_val = e1000_read_nvm(hw, i, 1, &nvm_data);

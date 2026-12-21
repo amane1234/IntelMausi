@@ -820,14 +820,8 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
         return;
     }
 
-    numDescs = 0;
-    cmd = 0;
     opts = (E1000_TXD_CMD_IDE | E1000_TXD_CMD_EOP | E1000_TXD_CMD_IFCS | E1000_TXD_CMD_RS);
-    word2 = 0;
-    len = 0;
     mss = 0;
-    ipConfig = 0;
-    tcpConfig = 0;
     offloadFlags = 0;
 
     /* First prepare the header and the command bits. */
@@ -844,6 +838,13 @@ void IntelMausi::sendPacket(void *pkt, UInt32 pktSize)
     len = offload.cmd_and_length;
     mss = offload.mss;
 #else
+    numDescs = 0;
+    cmd = 0;
+    word2 = 0;
+    len = 0;
+    ipConfig = 0;
+    tcpConfig = 0;
+
     if (offloadFlags & (kChecksumUDPIPv6 | kChecksumTCPIPv6 | kChecksumIP | kChecksumUDP | kChecksumTCP)) {
         numDescs = 1;
         cmd = (E1000_TXD_CMD_DEXT | E1000_TXD_DTYP_D);
@@ -1086,14 +1087,8 @@ IOReturn IntelMausi::outputStart(IONetworkInterface *interface, IOOptionBits opt
         goto done;
     }
     while ((txNumFreeDesc >= (kMaxSegs + kTxSpareDescs)) && (interface->dequeueOutputPackets(1, &m, NULL, NULL, NULL) == kIOReturnSuccess)) {
-        numDescs = 0;
-        cmd = 0;
         opts = (E1000_TXD_CMD_IDE | E1000_TXD_CMD_EOP | E1000_TXD_CMD_IFCS | E1000_TXD_CMD_RS);
-        word2 = 0;
-        len = 0;
         mss = 0;
-        ipConfig = 0;
-        tcpConfig = 0;
         offloadFlags = 0;
 
         /* First prepare the header and the command bits. */
@@ -1110,6 +1105,13 @@ IOReturn IntelMausi::outputStart(IONetworkInterface *interface, IOOptionBits opt
         len = offload.cmd_and_length;
         mss = offload.mss;
 #else
+        numDescs = 0;
+        cmd = 0;
+        word2 = 0;
+        len = 0;
+        ipConfig = 0;
+        tcpConfig = 0;
+
         if (offloadFlags & (kChecksumUDPIPv6 | kChecksumTCPIPv6 | kChecksumIP | kChecksumUDP | kChecksumTCP)) {
             numDescs = 1;
             cmd = (E1000_TXD_CMD_DEXT | E1000_TXD_DTYP_D);
